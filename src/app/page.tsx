@@ -6,6 +6,7 @@
 import { Victor_Mono } from "next/font/google";
 
 import PrimaryLink from "@/components/PrimaryLink";
+import HomeHeading from "./_homepage/components/HomeHeading";
 
 import styles from "./page.module.css";
 
@@ -24,11 +25,7 @@ export default function Home() {
   return (
     <main className={styles.landing}>
       <section className={styles["landing-content"]}>
-        <h1>
-          Start blackout
-          <br />
-          poetry. <u>Here.</u>
-        </h1>
+        <HomeHeading />
 
         <p>
           This workspace lets you take any text,
