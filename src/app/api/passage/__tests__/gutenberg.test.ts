@@ -1,6 +1,6 @@
 /**
  * Tests for Blackout's Gutenberg service.
- * Covers book downloads, response validation, and download URL checks.
+ * Covers book downloads, redirects, response validation, and download URL checks.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,8 +38,69 @@ describe("fetchBookText", () => {
 
     expect(fetchMock).toHaveBeenCalledWith(bookTextUrl, {
       signal: expect.any(AbortSignal),
-      redirect: "error",
+      redirect: "manual",
     });
+  });
+
+  /* ---------------------------------------- Book Redirects ---------------------------------------- */
+
+  it("follows valid Gutenberg redirects", async () => {
+    const bookText = "It was a bright and beautiful morning.";
+    const redirectPath = "/cache/epub/1952/pg1952.txt";
+    const redirectUrl = "https://www.gutenberg.org" + redirectPath;
+
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(null, {
+          status: 302,
+          headers: { Location: redirectPath },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(bookText, {
+          headers: { "Content-Type": "text/plain" },
+        }),
+      );
+
+    await expect(fetchBookText(bookTextUrl)).resolves.toBe(bookText);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    expect(fetchMock).toHaveBeenNthCalledWith(2, redirectUrl, {
+      signal: expect.any(AbortSignal),
+      redirect: "manual",
+    });
+  });
+
+  it("rejects redirects to unauthorized websites", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(null, {
+        status: 302,
+        headers: { Location: "https://example.com/book.txt" },
+      }),
+    );
+
+    await expect(fetchBookText(bookTextUrl)).rejects.toThrow(
+      "Invalid Gutenberg download URL.",
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects excessive redirects", async () => {
+    fetchMock.mockImplementation(
+      () =>
+        new Response(null, {
+          status: 302,
+          headers: { Location: bookTextUrl },
+        }),
+    );
+
+    await expect(fetchBookText(bookTextUrl)).rejects.toThrow(
+      "Gutenberg returned an invalid redirect.",
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   /* ---------------------------------------- Checking HTTP Responses ---------------------------------------- */
