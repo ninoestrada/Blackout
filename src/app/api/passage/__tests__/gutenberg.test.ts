@@ -36,6 +36,7 @@ describe("fetchBookText", () => {
 
     expect(fetchMock).toHaveBeenCalledWith(bookTextUrl, {
       signal: expect.any(AbortSignal),
+      redirect: "error",
     });
   });
 
@@ -157,5 +158,21 @@ describe("fetchBookText", () => {
     await expect(fetchBookText(bookTextUrl)).rejects.toThrow(
       "Request timed out",
     );
+  });
+
+  /* ---------------------------------------- Book Download URLs ---------------------------------------- */
+
+  it.each([
+    "not-a-url",
+    "http://www.gutenberg.org/book.txt",
+    "https://example.com/book.txt",
+    "https://www.gutenberg.org.example.com/book.txt",
+    "https://www.gutenberg.org:8080/book.txt",
+    "https://user:password@www.gutenberg.org/book.txt",
+    "http://localhost:3000/book.txt",
+  ])("rejects an invalid download URL: %s", async (invalidUrl) => {
+    await expect(fetchBookText(invalidUrl)).rejects.toThrow();
+
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

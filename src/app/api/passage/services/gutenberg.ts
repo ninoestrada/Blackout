@@ -13,8 +13,21 @@ import { REQUEST_TIMEOUT } from "../constants";
  * @throws If the download fails or the response contains HTML, invalid content, or no text.
  */
 export async function fetchBookText(bookTextUrl: string): Promise<string> {
+  const url = new URL(bookTextUrl);
+
+  if (
+    url.protocol !== "https:" ||
+    url.hostname !== "www.gutenberg.org" ||
+    url.port !== "" ||
+    url.username !== "" ||
+    url.password !== ""
+  ) {
+    throw new Error("Invalid Gutenberg download URL.");
+  }
+
   const response = await fetch(bookTextUrl, {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT),
+    redirect: "error",
   });
 
   if (!response.ok) {
