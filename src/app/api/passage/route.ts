@@ -1,42 +1,40 @@
 /**
  * Blackout's passage API.
- * Fetches a random passage from a Project Gutenberg book for use in the Studio.
+ * Retrieves a random book from Project Gutenberg for use in the Studio.
  */
 
-type GutenbergBook = {
-  /** File formats and download URLs for the book. */
-  formats: Record<string, string>;
-};
+import { BOOK_TEXT_FORMAT, DEFAULT_PASSAGE_LENGTH } from "./constants";
+import { fetchBooks } from "./services/gutendex";
+import { fetchBookText } from "./services/gutenberg";
+import extractPassage from "./utils/extractPassage";
 
 /**
- * Selects a random English-language book from Gutendex and extracts
- * a 200-word passage from its text.
+ * Selects a random English-language book and extracts a passage from its text.
  *
- * @returns A response containing the passage.
+ * @returns A response containing the passage or an error message if the passage cannot be loaded.
  */
 export async function GET() {
-  const passageLength = 200;
-  const textFormat = "text/plain; charset=utf-8";
+  try {
+    const books = await fetchBooks();
 
-  const booksResponse = await fetch("https://gutendex.com/books/?languages=en");
-  const booksData = await booksResponse.json();
+    const randomBookIndex = Math.floor(Math.random() * books.length);
+    const selectedBook = books[randomBookIndex];
 
-  const booksWithText = booksData.results.filter(
-    (book: GutenbergBook) => book.formats[textFormat],
-  );
+    const bookTextUrl = selectedBook.formats[BOOK_TEXT_FORMAT];
+    const bookText = await fetchBookText(bookTextUrl);
 
-  const randomBookIndex = Math.floor(Math.random() * booksWithText.length);
-  const selectedBook = booksWithText[randomBookIndex];
-  const bookTextUrl = selectedBook.formats[textFormat];
+    const passage = extractPassage(bookText, DEFAULT_PASSAGE_LENGTH);
 
-  const bookResponse = await fetch(bookTextUrl);
-  const bookText = await bookResponse.text();
-  const words = bookText.split(/\s+/);
+    return new Response(passage, {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+      },
+    });
+  } catch (error) {
+    console.error("Failed to load passage:", error);
 
-  const maxStartIndex = words.length - passageLength;
-  const startIndex = Math.floor(Math.random() * maxStartIndex);
-
-  const passage = words.slice(startIndex, startIndex + passageLength).join(" ");
-
-  return new Response(passage);
+    return new Response("Couldn't load a fragment.", {
+      status: 502,
+    });
+  }
 }

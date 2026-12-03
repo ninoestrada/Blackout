@@ -13,7 +13,7 @@ type StudioMessagesProps = {
   exportError: string | null;
   isLoading: boolean;
   error: string | null;
-  onRetry: () => void | Promise<string | null>;
+  onRetry: () => void | Promise<void>;
 };
 
 /**
