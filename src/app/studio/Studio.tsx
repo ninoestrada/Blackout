@@ -195,7 +195,7 @@ export default function Studio({
   // ---------------------------------------- Editor Actions ----------------------------------------
 
   /**
-   * Loads a new passage and clears the previous marks and drawings
+   * Loads a new passage and clears the current poem
    * if the new passage loads successfully.
    */
   async function getFreshFragment() {
@@ -261,7 +261,12 @@ export default function Studio({
     confirmCleanSlate,
     closeCleanSlateConfirmation,
   } = useConfirmations({
-    hasEdits: blackedOut.size > 0 || strokes.length > 0,
+    hasEdits:
+      title.trim().length > 0 ||
+      blackedOut.size > 0 ||
+      strokes.length > 0 ||
+      undoStack.length > 0 ||
+      redoStack.length > 0,
     onFreshFragment: () => {
       void getFreshFragment();
     },
@@ -294,7 +299,7 @@ export default function Studio({
           exportError={exportError}
           isLoading={isLoading}
           error={error}
-          onRetry={getFreshFragment}
+          onRetry={handleFreshFragment}
         />
 
         {passage && !isLoading && (

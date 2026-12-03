@@ -1,6 +1,6 @@
 /**
  * Tests how Blackout's Studio loads passages.
- * Covers loading messages, failed requests, and recovering from errors.
+ * Covers loading messages, failed requests, preserving poems, and retries.
  */
 
 // Test setup
@@ -68,6 +68,34 @@ describe("Studio - Passage loading", () => {
 
   /* ---------------------------------------- Retrying Failed Requests ---------------------------------------- */
 
+  it("preserves new edits when a retry is canceled", async () => {
+    const user = userEvent.setup();
+    const initialPassage = "The moon crossed the quiet water";
+    const newTitle = "A Quiet Night";
+
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: false,
+    } as Response);
+
+    render(<Studio initialPassage={initialPassage} />);
+
+    await user.click(screen.getByRole("button", { name: "Fresh Fragment" }));
+
+    expect(await screen.findByText("Couldn't load a fragment.")).toBeTruthy();
+
+    await user.type(screen.getByRole("textbox"), newTitle);
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(screen.getByText("Start a fresh fragment?")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.getByDisplayValue(newTitle)).toBeTruthy();
+    expect(screen.getByText("moon")).toBeTruthy();
+    expect(screen.getByText("Couldn't load a fragment.")).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("replaces the existing poem after a successful retry", async () => {
     const user = userEvent.setup();
     const initialPassage = "The moon crossed the quiet water";
@@ -93,6 +121,7 @@ describe("Studio - Passage loading", () => {
     expect(await screen.findByText("Couldn't load a fragment.")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Retry" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(await screen.findByText("sunlight")).toBeTruthy();
     expect(screen.queryByText("moon")).toBeNull();
