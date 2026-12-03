@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Generated TypeDoc documentation
 /docs/
+
+# Next.js generated files
+next-env.d.ts
