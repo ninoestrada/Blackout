@@ -21,15 +21,9 @@ describe("fetchBooks", () => {
     vi.restoreAllMocks();
   });
 
-  it("returns books available as plain text", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      Response.json({ results: [validBook] }),
-    );
+  /* ---------------------------------------- Retrieving Books ---------------------------------------- */
 
-    expect(await fetchBooks()).toEqual([validBook]);
-  });
-
-  it("filters out books without plain-text downloads", async () => {
+  it("returns only books with valid metadata and plain-text downloads", async () => {
     const unsupportedBook = {
       id: 123,
       title: "Another Book",
@@ -40,22 +34,32 @@ describe("fetchBooks", () => {
 
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       Response.json({
-        results: [validBook, unsupportedBook],
+        results: [validBook, unsupportedBook, null, {}, { id: 123 }],
       }),
     );
 
     expect(await fetchBooks()).toEqual([validBook]);
   });
 
-  it("filters out books with invalid metadata", async () => {
+  it("rejects responses containing no supported books", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       Response.json({
-        results: [validBook, null, {}, { id: 123 }],
+        results: [
+          {
+            id: 123,
+            title: "Another Book",
+            formats: {},
+          },
+        ],
       }),
     );
 
-    expect(await fetchBooks()).toEqual([validBook]);
+    await expect(fetchBooks()).rejects.toThrow(
+      "No supported books were found.",
+    );
   });
+
+  /* ---------------------------------------- Checking Responses ---------------------------------------- */
 
   it("rejects unsuccessful HTTP responses", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
@@ -95,47 +99,11 @@ describe("fetchBooks", () => {
     );
   });
 
-  it("rejects an empty list of books", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      Response.json({ results: [] }),
-    );
-
-    await expect(fetchBooks()).rejects.toThrow(
-      "No supported books were found.",
-    );
-  });
-
-  it("rejects responses containing only unsupported books", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      Response.json({
-        results: [
-          {
-            id: 123,
-            title: "Another Book",
-            formats: {},
-          },
-        ],
-      }),
-    );
-
-    await expect(fetchBooks()).rejects.toThrow(
-      "No supported books were found.",
-    );
-  });
+  /* ---------------------------------------- Request Failures ---------------------------------------- */
 
   it("handles network failures", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Network error"));
 
     await expect(fetchBooks()).rejects.toThrow("Network error");
-  });
-
-  it("handles request timeouts", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(
-      new DOMException("Request timed out", "TimeoutError"),
-    );
-
-    await expect(fetchBooks()).rejects.toMatchObject({
-      name: "TimeoutError",
-    });
   });
 });

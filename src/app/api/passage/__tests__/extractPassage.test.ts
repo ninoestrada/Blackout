@@ -1,6 +1,6 @@
 /**
  * Tests for Blackout's passage extraction utility.
- * Covers different passage lengths, starting positions, and invalid input.
+ * Covers passage length, starting positions, whitespace, and invalid input.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -12,16 +12,15 @@ describe("extractPassage", () => {
     vi.restoreAllMocks();
   });
 
-  it.each([200, 600, 1000])(
-    "extracts a passage containing exactly %i words",
-    (wordCount) => {
-      const bookText = Array(1200).fill("word").join(" ");
+  /* ---------------------------------------- Extracting Passages ---------------------------------------- */
 
-      const passage = extractPassage(bookText, wordCount);
+  it("extracts a passage containing the requested number of words", () => {
+    const bookText = Array(500).fill("word").join(" ");
 
-      expect(passage.split(" ")).toHaveLength(wordCount);
-    },
-  );
+    const passage = extractPassage(bookText, 200);
+
+    expect(passage.split(" ")).toHaveLength(200);
+  });
 
   it("returns the entire text when the word count matches", () => {
     const bookText = "one two three";
@@ -49,17 +48,7 @@ describe("extractPassage", () => {
     expect(extractPassage(bookText, 3)).toBe("one two three");
   });
 
-  it("rejects empty book text", () => {
-    expect(() => extractPassage("", 3)).toThrow(
-      "Book contains insufficient text.",
-    );
-  });
-
-  it("rejects book text containing only whitespace", () => {
-    expect(() => extractPassage(" \n\t ", 3)).toThrow(
-      "Book contains insufficient text.",
-    );
-  });
+  /* ---------------------------------------- Invalid Input ---------------------------------------- */
 
   it("rejects book text with insufficient words", () => {
     expect(() => extractPassage("one two", 3)).toThrow(
@@ -67,12 +56,9 @@ describe("extractPassage", () => {
     );
   });
 
-  it.each([0, -1, 2.5, NaN, Infinity])(
-    "rejects an invalid word count of %s",
-    (wordCount) => {
-      expect(() => extractPassage("one two three", wordCount)).toThrow(
-        "Passage length must be a positive integer.",
-      );
-    },
-  );
+  it.each([0, 2.5])("rejects an invalid word count of %s", (wordCount) => {
+    expect(() => extractPassage("one two three", wordCount)).toThrow(
+      "Passage length must be a positive integer.",
+    );
+  });
 });

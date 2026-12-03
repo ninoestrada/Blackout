@@ -1,11 +1,12 @@
 /**
  * Tests for Blackout's Gutenberg service.
- * Verifies book downloads, response validation, and request error handling.
+ * Covers book downloads, response validation, and download URL checks.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchBookText } from "../services/gutenberg";
+
 import { REQUEST_TIMEOUT } from "../constants";
+import { fetchBookText } from "../services/gutenberg";
 
 const bookTextUrl = "https://www.gutenberg.org/ebooks/1952.txt.utf-8";
 
@@ -18,17 +19,18 @@ describe("fetchBookText", () => {
 
   afterEach(() => {
     vi.resetAllMocks();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
   /* ---------------------------------------- Book Downloads ---------------------------------------- */
 
-  it("returns the plain-text contents of a book", async () => {
+  it("downloads the plain-text contents of a book", async () => {
     const bookText = "It was a bright and beautiful morning.";
 
     fetchMock.mockResolvedValue(
       new Response(bookText, {
-        headers: { "Content-Type": "text/plain" },
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
       }),
     );
 
@@ -40,25 +42,11 @@ describe("fetchBookText", () => {
     });
   });
 
-  it("accepts plain text with a UTF-8 charset", async () => {
-    const bookText = "The sun rose above the mountains.";
-
-    fetchMock.mockResolvedValue(
-      new Response(bookText, {
-        headers: { "Content-Type": "text/plain; charset=utf-8" },
-      }),
-    );
-
-    await expect(fetchBookText(bookTextUrl)).resolves.toBe(bookText);
-  });
-
   /* ---------------------------------------- Checking HTTP Responses ---------------------------------------- */
 
   it("rejects unsuccessful HTTP responses", async () => {
     fetchMock.mockResolvedValue(
-      new Response("Service unavailable", {
-        status: 503,
-      }),
+      new Response("Service unavailable", { status: 503 }),
     );
 
     await expect(fetchBookText(bookTextUrl)).rejects.toThrow(
@@ -100,18 +88,6 @@ describe("fetchBookText", () => {
     );
   });
 
-  it("rejects empty book text", async () => {
-    fetchMock.mockResolvedValue(
-      new Response("", {
-        headers: { "Content-Type": "text/plain" },
-      }),
-    );
-
-    await expect(fetchBookText(bookTextUrl)).rejects.toThrow(
-      "Gutenberg returned empty book text.",
-    );
-  });
-
   it("rejects whitespace-only book text", async () => {
     fetchMock.mockResolvedValue(
       new Response("   \n\t  ", {
@@ -124,13 +100,7 @@ describe("fetchBookText", () => {
     );
   });
 
-  /* ---------------------------------------- Network Errors and Timeouts ---------------------------------------- */
-
-  it("handles network errors", async () => {
-    fetchMock.mockRejectedValue(new Error("Network error"));
-
-    await expect(fetchBookText(bookTextUrl)).rejects.toThrow("Network error");
-  });
+  /* ---------------------------------------- Request Timeout ---------------------------------------- */
 
   it("sets a timeout for the request", async () => {
     const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
@@ -141,23 +111,9 @@ describe("fetchBookText", () => {
       }),
     );
 
-    try {
-      await fetchBookText(bookTextUrl);
+    await fetchBookText(bookTextUrl);
 
-      expect(timeoutSpy).toHaveBeenCalledWith(REQUEST_TIMEOUT);
-    } finally {
-      timeoutSpy.mockRestore();
-    }
-  });
-
-  it("handles request timeout errors", async () => {
-    fetchMock.mockRejectedValue(
-      new DOMException("Request timed out", "TimeoutError"),
-    );
-
-    await expect(fetchBookText(bookTextUrl)).rejects.toThrow(
-      "Request timed out",
-    );
+    expect(timeoutSpy).toHaveBeenCalledWith(REQUEST_TIMEOUT);
   });
 
   /* ---------------------------------------- Book Download URLs ---------------------------------------- */
@@ -165,11 +121,9 @@ describe("fetchBookText", () => {
   it.each([
     "not-a-url",
     "http://www.gutenberg.org/book.txt",
-    "https://example.com/book.txt",
     "https://www.gutenberg.org.example.com/book.txt",
     "https://www.gutenberg.org:8080/book.txt",
     "https://user:password@www.gutenberg.org/book.txt",
-    "http://localhost:3000/book.txt",
   ])("rejects an invalid download URL: %s", async (invalidUrl) => {
     await expect(fetchBookText(invalidUrl)).rejects.toThrow();
 

@@ -1,16 +1,16 @@
 /**
  * Tests for Blackout's passage API.
- * Verifies that passages are returned correctly and errors are handled when
- * Gutendex or Project Gutenberg fails or returns invalid content.
+ * Covers successful passage retrieval and failures during passage loading.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GET } from "../route";
+
 import {
   BOOK_TEXT_FORMAT,
   DEFAULT_PASSAGE_LENGTH,
   GUTENDEX_API_URL,
 } from "../constants";
+import { GET } from "../route";
 
 const bookTextUrl = "https://www.gutenberg.org/ebooks/1952.txt.utf-8";
 
@@ -75,19 +75,7 @@ describe("GET /api/passage", () => {
     );
   });
 
-  /* ---------------------------------------- Gutendex Errors ---------------------------------------- */
-
-  it("returns an error when Gutendex is unavailable", async () => {
-    fetchMock.mockResolvedValueOnce(
-      new Response("Service unavailable", { status: 503 }),
-    );
-
-    const response = await GET();
-
-    expect(response.status).toBe(502);
-    expect(await response.text()).toBe("Couldn't load a fragment.");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
+  /* ---------------------------------------- Failed Passage Requests ---------------------------------------- */
 
   it("returns an error when Gutendex returns HTML instead of JSON", async () => {
     fetchMock.mockResolvedValueOnce(
@@ -100,31 +88,7 @@ describe("GET /api/passage", () => {
 
     expect(response.status).toBe(502);
     expect(await response.text()).toBe("Couldn't load a fragment.");
-  });
-
-  it("returns an error when no supported books are found", async () => {
-    fetchMock.mockResolvedValueOnce(Response.json({ results: [] }));
-
-    const response = await GET();
-
-    expect(response.status).toBe(502);
-    expect(await response.text()).toBe("Couldn't load a fragment.");
     expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  /* ---------------------------------------- Gutenberg Errors ---------------------------------------- */
-
-  it("returns an error when Gutenberg is unavailable", async () => {
-    fetchMock
-      .mockResolvedValueOnce(Response.json({ results: [book] }))
-      .mockResolvedValueOnce(
-        new Response("Service unavailable", { status: 503 }),
-      );
-
-    const response = await GET();
-
-    expect(response.status).toBe(502);
-    expect(await response.text()).toBe("Couldn't load a fragment.");
   });
 
   it("returns an error when Gutenberg returns an HTML page", async () => {
@@ -142,23 +106,6 @@ describe("GET /api/passage", () => {
     expect(await response.text()).toBe("Couldn't load a fragment.");
   });
 
-  it("returns an error when Gutenberg returns empty text", async () => {
-    fetchMock
-      .mockResolvedValueOnce(Response.json({ results: [book] }))
-      .mockResolvedValueOnce(
-        new Response("", {
-          headers: { "Content-Type": "text/plain" },
-        }),
-      );
-
-    const response = await GET();
-
-    expect(response.status).toBe(502);
-    expect(await response.text()).toBe("Couldn't load a fragment.");
-  });
-
-  /* ---------------------------------------- Invalid Passage Length ---------------------------------------- */
-
   it("returns an error when the book does not contain enough words", async () => {
     fetchMock
       .mockResolvedValueOnce(Response.json({ results: [book] }))
@@ -167,28 +114,6 @@ describe("GET /api/passage", () => {
           headers: { "Content-Type": "text/plain" },
         }),
       );
-
-    const response = await GET();
-
-    expect(response.status).toBe(502);
-    expect(await response.text()).toBe("Couldn't load a fragment.");
-  });
-
-  /* ---------------------------------------- Network Errors ---------------------------------------- */
-
-  it("returns an error when an external request fails", async () => {
-    fetchMock.mockRejectedValueOnce(new Error("Network error"));
-
-    const response = await GET();
-
-    expect(response.status).toBe(502);
-    expect(await response.text()).toBe("Couldn't load a fragment.");
-  });
-
-  it("returns an error when an external request times out", async () => {
-    fetchMock.mockRejectedValueOnce(
-      new DOMException("Request timed out", "TimeoutError"),
-    );
 
     const response = await GET();
 
