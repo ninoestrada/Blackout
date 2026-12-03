@@ -294,10 +294,10 @@ export default function Studio({
           exportError={exportError}
           isLoading={isLoading}
           error={error}
-          onRetry={loadPassage}
+          onRetry={getFreshFragment}
         />
 
-        {passage && !isLoading && !error && (
+        {passage && !isLoading && (
           <div className={styles.studioLayout}>
             <StudioSidebar
               tool={tool}
