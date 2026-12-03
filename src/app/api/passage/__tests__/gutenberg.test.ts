@@ -51,7 +51,7 @@ describe("fetchBookText", () => {
     await expect(fetchBookText(bookTextUrl)).resolves.toBe(bookText);
   });
 
-  /* ---------------------------------------- HTTP Response Validation ---------------------------------------- */
+  /* ---------------------------------------- Checking HTTP Responses ---------------------------------------- */
 
   it("rejects unsuccessful HTTP responses", async () => {
     fetchMock.mockResolvedValue(
@@ -85,7 +85,7 @@ describe("fetchBookText", () => {
     );
   });
 
-  /* ---------------------------------------- Book Text Validation ---------------------------------------- */
+  /* ---------------------------------------- Checking Book Text ---------------------------------------- */
 
   it("rejects HTML incorrectly labeled as plain text", async () => {
     fetchMock.mockResolvedValue(
@@ -123,7 +123,7 @@ describe("fetchBookText", () => {
     );
   });
 
-  /* ---------------------------------------- Request Error Handling ---------------------------------------- */
+  /* ---------------------------------------- Network Errors and Timeouts ---------------------------------------- */
 
   it("handles network errors", async () => {
     fetchMock.mockRejectedValue(new Error("Network error"));
