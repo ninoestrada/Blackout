@@ -1,6 +1,6 @@
 /**
  * Blackout's shared types for the passage API.
- * Defines the structure of book data returned by Gutendex.
+ * Defines the structure of book and chapter data returned by Gutendex and Wikisource.
  */
 
 export type GutenbergBook = {
@@ -12,4 +12,20 @@ export type GutenbergBook = {
 
   /** Available file formats and their download URLs. */
   formats: Record<string, string>;
+};
+
+export type WikisourceBook = {
+  /** The book's unique page ID. */
+  pageid: number;
+
+  /** The title of the book. */
+  title: string;
+};
+
+export type WikisourceChapter = {
+  /** The chapter's unique page ID. */
+  pageid: number;
+
+  /** The title of the chapter. */
+  title: string;
 };
