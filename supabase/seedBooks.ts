@@ -21,8 +21,8 @@ const BACKUP_BOOKS = [
 /**
  * Downloads and stores the backup books in the database.
  *
- * @throws If the database configuration is missing,
- * or a book fails to download or save.
+ * @throws If the database configuration is missing or
+ * a book fails to download or save.
  */
 async function seedBooks(): Promise<void> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -30,10 +30,6 @@ async function seedBooks(): Promise<void> {
 
   if (!supabaseUrl || !supabaseSecretKey) {
     throw new Error("Missing Supabase configuration.");
-  }
-
-  if (supabaseUrl !== "http://127.0.0.1:54321") {
-    throw new Error("This script must use the local database.");
   }
 
   const supabase = createClient(supabaseUrl, supabaseSecretKey, {
