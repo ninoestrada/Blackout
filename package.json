@@ -13,6 +13,7 @@
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.2",
+    "cheerio": "^1.2.0",
     "html2canvas": "^1.4.1",
     "lucide-react": "^1.51.0",
     "motion": "^14.14.0",
