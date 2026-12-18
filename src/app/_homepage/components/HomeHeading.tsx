@@ -31,7 +31,7 @@ export default function HomeHeading() {
           <motion.span
             aria-hidden="true"
             className={styles["strike-line"]}
-            {...drawLineAnimation(shouldReduceMotion, 0.15, 4.5)}
+            {...drawLineAnimation(shouldReduceMotion, 0.13, 4.5)}
           />
         </span>
         out
