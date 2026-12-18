@@ -35,7 +35,6 @@ export default async function exportPoem({
       const clonedPoem = clonedDocument.querySelector("[data-poem-export]");
       const titleInput = clonedPoem?.querySelector("input");
 
-      // Adjust the poem's layout for export.
       if (clonedPoem) {
         const poemRect = poemElement.getBoundingClientRect();
 
@@ -44,9 +43,12 @@ export default async function exportPoem({
           `box-sizing: content-box; width: ${poemRect.width}px; padding: 64px 64px 80px;`,
         );
 
-        // Prevent word animations from affecting the exported image.
         clonedPoem
-          .querySelectorAll<HTMLElement>(`.${styles.passage} span`)
+          .querySelector(`.${styles.passage}`)
+          ?.classList.remove(styles.loadingPassage);
+
+        clonedPoem
+          .querySelectorAll<HTMLElement>(`.${styles.passage} > span`)
           .forEach((word) => {
             word.style.transition = "none";
           });
@@ -61,11 +63,12 @@ export default async function exportPoem({
         titleInput.replaceWith(exportedTitle);
       }
 
-      clonedPoem?.querySelector("[data-poem-ignore]")?.remove();
+      clonedPoem
+        ?.querySelectorAll("[data-poem-ignore]")
+        .forEach((element) => element.remove());
     },
   });
 
-  // Replace invalid characters in the filename.
   const fileName =
     title
       .trim()

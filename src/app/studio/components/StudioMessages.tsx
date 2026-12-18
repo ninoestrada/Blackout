@@ -1,6 +1,6 @@
 /**
  * Displays messages and notifications in Blackout's Studio.
- * Includes save confirmations, export errors, and passage loading states.
+ * Includes save confirmations, export errors, and fragment errors.
  */
 
 import styles from "../page.module.css";
@@ -11,21 +11,19 @@ import styles from "../page.module.css";
 type StudioMessagesProps = {
   saveMessage: string | null;
   exportError: string | null;
-  isLoading: boolean;
   error: string | null;
   onRetry: () => void | Promise<void>;
 };
 
 /**
- * Displays feedback about saving, exporting, and loading passages.
+ * Displays feedback about saving, exporting, and failed fragment requests.
  *
- * @param props - The messages, loading state, and retry callback.
+ * @param props - The messages and retry callback.
  * @returns The Studio's message and notification elements.
  */
 export default function StudioMessages({
   saveMessage,
   exportError,
-  isLoading,
   error,
   onRetry,
 }: StudioMessagesProps) {
@@ -42,8 +40,6 @@ export default function StudioMessages({
           {exportError}
         </div>
       )}
-
-      {isLoading && <p className={styles.statusMessage}>Loading fragment...</p>}
 
       {error && (
         <div className={styles.statusMessage}>

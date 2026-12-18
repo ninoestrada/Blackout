@@ -22,6 +22,7 @@ export default function useFragment({ initialPassage }: UseFragmentOptions) {
   const [passage, setPassage] = useState(initialPassage);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [fragmentVersion, setFragmentVersion] = useState(0);
   const requestIdRef = useRef(0);
 
   /**
@@ -44,6 +45,7 @@ export default function useFragment({ initialPassage }: UseFragmentOptions) {
       }
 
       setPassage(newPassage);
+      setFragmentVersion((previous) => previous + 1);
       return newPassage;
     } catch {
       if (requestId !== requestIdRef.current) {
@@ -62,6 +64,7 @@ export default function useFragment({ initialPassage }: UseFragmentOptions) {
   return {
     passage,
     setPassage,
+    fragmentVersion,
     isLoading,
     setIsLoading,
     error,
