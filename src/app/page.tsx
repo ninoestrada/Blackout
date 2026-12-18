@@ -3,21 +3,14 @@
  * Displays the landing page with an introduction and a link to the workspace.
  */
 
-import { Victor_Mono } from "next/font/google";
-
-import PrimaryLink from "@/components/PrimaryLink";
 import HomeHeading from "./_homepage/components/HomeHeading";
+import HomeDescription from "./_homepage/components/HomeDescription";
+import HomeActions from "./_homepage/components/HomeActions";
 
 import styles from "./page.module.css";
 
-const victorMono = Victor_Mono({
-  subsets: ["latin"],
-  style: ["italic"],
-  weight: ["400"],
-});
-
 /**
- * Renders the homepage with an introduction and a link to the workspace.
+ * Renders the homepage.
  *
  * @returns The homepage.
  */
@@ -26,23 +19,8 @@ export default function Home() {
     <main className={styles.landing}>
       <section className={styles["landing-content"]}>
         <HomeHeading />
-
-        <p>
-          This workspace lets you take any text,
-          <br />
-          remove what you don&apos;t want,
-          <br />
-          and reveal what was there all along.
-        </p>
-
-        <div className={styles["landing-actions"]}>
-          <PrimaryLink href="/studio">Enter Workspace</PrimaryLink>
-
-          <blockquote className={victorMono.className}>
-            When in doubt, black it out.
-            <br />— Frank Miller
-          </blockquote>
-        </div>
+        <HomeDescription />
+        <HomeActions />
       </section>
     </main>
   );

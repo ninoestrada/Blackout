@@ -1,38 +1,61 @@
 /**
  * Defines the animations used on Blackout's homepage.
- * Includes text reveals, strikethroughs, underlines, and fade-ins.
+ * Includes spring entrances, blackout reveals, and line animations.
  */
 
 import type { MotionProps } from "motion/react";
 
 /**
- * Reveals text from left to right.
+ * Brings an element into view with a spring animation.
+ *
+ * @param reducedMotion - Whether reduced motion is preferred.
+ * @param delay - Animation delay in seconds.
+ * @returns The entrance animation settings.
+ */
+export function springEntranceAnimation(
+  reducedMotion: boolean,
+  delay = 0,
+): MotionProps {
+  return {
+    initial: reducedMotion ? false : { opacity: 0, y: 22 },
+    animate: { opacity: 1, y: 0 },
+    transition: reducedMotion
+      ? { duration: 0 }
+      : {
+          type: "spring",
+          stiffness: 120,
+          damping: 20,
+          delay,
+        },
+  };
+}
+
+/**
+ * Reveals text by removing its blackout covering.
  *
  * @param reducedMotion - Whether reduced motion is preferred.
  * @param duration - Animation duration in seconds.
  * @param delay - Animation delay in seconds.
- * @returns The text reveal animation settings.
+ * @returns The blackout reveal animation settings.
  */
-export function revealTextAnimation(
+export function blackoutRevealAnimation(
   reducedMotion: boolean,
   duration: number,
   delay = 0,
 ): MotionProps {
   return {
-    initial: reducedMotion ? false : { clipPath: "inset(-15% 100% -20% -5%)" },
-    animate: {
-      clipPath: "inset(-15% -5% -20% -5%)",
-    },
+    initial: reducedMotion ? false : { scaleY: 1 },
+    animate: { scaleY: 0 },
     transition: {
       duration: reducedMotion ? 0 : duration,
       delay: reducedMotion ? 0 : delay,
-      ease: "easeInOut",
+      ease: [0.77, 0, 0.18, 1],
     },
   };
 }
 
 /**
- * Animates a strikethrough or underline from left to right.
+ * Animates a line from left to right.
  *
  * @param reducedMotion - Whether reduced motion is preferred.
  * @param duration - Animation duration in seconds.
@@ -51,29 +74,6 @@ export function drawLineAnimation(
       duration: reducedMotion ? 0 : duration,
       delay: reducedMotion ? 0 : delay,
       ease: "easeOut",
-    },
-  };
-}
-
-/**
- * Fades an element into view.
- *
- * @param reducedMotion - Whether reduced motion is preferred.
- * @param duration - Animation duration in seconds.
- * @param delay - Animation delay in seconds.
- * @returns The fade-in animation settings.
- */
-export function fadeInAnimation(
-  reducedMotion: boolean,
-  duration: number,
-  delay = 0,
-): MotionProps {
-  return {
-    initial: reducedMotion ? false : { opacity: 0 },
-    animate: { opacity: 1 },
-    transition: {
-      duration: reducedMotion ? 0 : duration,
-      delay: reducedMotion ? 0 : delay,
     },
   };
 }

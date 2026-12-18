@@ -67,6 +67,21 @@
   transform-origin: left center;
 }
 
+/* ---------------------------------------- Description ---------------------------------------- */
+
+.description-word {
+  position: relative;
+  display: inline-block;
+}
+
+.description-blackout {
+  position: absolute;
+  inset: 1px -1px;
+  background-color: var(--color-text);
+  transform-origin: center;
+  pointer-events: none;
+}
+
 /* ---------------------------------------- Actions ---------------------------------------- */
 
 .landing-actions {
