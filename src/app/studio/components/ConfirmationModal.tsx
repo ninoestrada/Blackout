@@ -66,7 +66,7 @@ export default function ConfirmationModal({
   const descriptionId = useId();
   const isPresent = useIsPresent();
 
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const onCancelRef = useRef(onCancel);
   const latestInitialFocusRef = useRef(initialFocusRef);
@@ -118,14 +118,14 @@ export default function ConfirmationModal({
         return;
       }
 
-      const dialog = dialogRef.current;
+      const modal = modalRef.current;
 
-      if (!dialog) {
+      if (!modal) {
         return;
       }
 
       const focusableElements = Array.from(
-        dialog.querySelectorAll<HTMLElement>(
+        modal.querySelectorAll<HTMLElement>(
           "button:not(:disabled), input:not(:disabled), " +
             "a[href], select:not(:disabled), textarea:not(:disabled), " +
             '[tabindex]:not([tabindex="-1"])',
@@ -134,14 +134,14 @@ export default function ConfirmationModal({
 
       if (focusableElements.length === 0) {
         event.preventDefault();
-        dialog.focus();
+        modal.focus();
         return;
       }
 
       const firstElement = focusableElements[0];
       const lastElement = focusableElements[focusableElements.length - 1];
 
-      if (!dialog.contains(document.activeElement)) {
+      if (!modal.contains(document.activeElement)) {
         event.preventDefault();
         (event.shiftKey ? lastElement : firstElement).focus();
       } else if (event.shiftKey && document.activeElement === firstElement) {
@@ -178,7 +178,7 @@ export default function ConfirmationModal({
       style={{ pointerEvents: isPresent ? "auto" : "none" }}
     >
       <motion.div
-        ref={dialogRef}
+        ref={modalRef}
         className={styles.modal}
         role="dialog"
         aria-modal="true"

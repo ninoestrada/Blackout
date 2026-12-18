@@ -26,6 +26,9 @@ import useSavePoem from "./hooks/useSavePoem";
 import useSignInRecovery from "./hooks/useSignInRecovery";
 import useUndoRedo from "./hooks/useUndoRedo";
 
+// Utilities
+import arePoemsEqual from "./utils/arePoemsEqual";
+
 // Styles
 import styles from "./page.module.css";
 
@@ -134,6 +137,8 @@ export default function Studio({
   const {
     savedPoemId,
     setSavedPoemId,
+    savedPoemState,
+    setSavedPoemState,
     saveMessage,
     setSaveMessage,
     isSaving,
@@ -147,6 +152,10 @@ export default function Studio({
     drawingWidth,
     drawingHeight,
   });
+
+  const hasUnsavedChanges = savedPoemState
+    ? !arePoemsEqual({ title, passage, blackedOut, strokes }, savedPoemState)
+    : title.trim().length > 0 || blackedOut.size > 0 || strokes.length > 0;
 
   const { poemExportRef, exportError, isExporting, handleExport } =
     useExportPoem({
@@ -205,6 +214,7 @@ export default function Studio({
 
     setTitle("");
     setSavedPoemId(null);
+    setSavedPoemState(null);
     setBlackedOut(new Set());
     setStrokes([]);
     setDrawingWidth(0);
@@ -254,12 +264,15 @@ export default function Studio({
     showCleanSlateConfirmation,
     dontShowCleanSlateAgain,
     setDontShowCleanSlateAgain,
+    showSignOutConfirmation,
     handleFreshFragment,
     confirmFreshFragment,
     closeFreshFragmentConfirmation,
     handleCleanSlate,
     confirmCleanSlate,
     closeCleanSlateConfirmation,
+    confirmSignOut,
+    closeSignOutConfirmation,
   } = useConfirmations({
     hasEdits:
       title.trim().length > 0 ||
@@ -267,6 +280,7 @@ export default function Studio({
       strokes.length > 0 ||
       undoStack.length > 0 ||
       redoStack.length > 0,
+    hasUnsavedChanges,
     onFreshFragment: () => {
       void getFreshFragment();
     },
@@ -285,6 +299,7 @@ export default function Studio({
     colorInputRef,
     showFreshFragmentConfirmation,
     showCleanSlateConfirmation,
+    showSignOutConfirmation,
   });
 
   const words = passage.split(/(\s+)/);
@@ -374,6 +389,17 @@ export default function Studio({
               onDontShowAgainChange={setDontShowCleanSlateAgain}
               onCancel={closeCleanSlateConfirmation}
               onConfirm={confirmCleanSlate}
+            />
+          )}
+
+          {showSignOutConfirmation && (
+            <ConfirmationModal
+              key="sign-out"
+              title="Sign out?"
+              message="You have unsaved changes. If you sign out, these changes will be lost."
+              confirmLabel="Sign out"
+              onCancel={closeSignOutConfirmation}
+              onConfirm={confirmSignOut}
             />
           )}
         </AnimatePresence>

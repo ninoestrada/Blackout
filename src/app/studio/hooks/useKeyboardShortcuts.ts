@@ -31,6 +31,8 @@ type UseKeyboardShortcutsProps = {
   showFreshFragmentConfirmation: boolean;
   /** Whether the confirmation modal for clearing the poem is open. */
   showCleanSlateConfirmation: boolean;
+  /** Whether the sign-out confirmation is open. */
+  showSignOutConfirmation: boolean;
 };
 
 /**
@@ -49,6 +51,7 @@ export default function useKeyboardShortcuts({
   colorInputRef,
   showFreshFragmentConfirmation,
   showCleanSlateConfirmation,
+  showSignOutConfirmation,
 }: UseKeyboardShortcutsProps) {
   useEffect(() => {
     /**
@@ -57,8 +60,11 @@ export default function useKeyboardShortcuts({
      * @param event - Information about the key being pressed.
      */
     function handleKeyDown(event: KeyboardEvent) {
-      // Ignore keyboard shortcuts while a confirmation modal is open.
-      if (showFreshFragmentConfirmation || showCleanSlateConfirmation) {
+      if (
+        showFreshFragmentConfirmation ||
+        showCleanSlateConfirmation ||
+        showSignOutConfirmation
+      ) {
         return;
       }
 
@@ -145,6 +151,7 @@ export default function useKeyboardShortcuts({
     drawingColor,
     showFreshFragmentConfirmation,
     showCleanSlateConfirmation,
+    showSignOutConfirmation,
     setTool,
     setMarkerSize,
     setDrawingColor,

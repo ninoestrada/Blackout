@@ -1,6 +1,6 @@
 /**
  * Manages Blackout's Studio poem saving.
- * Handles authentication, save requests, and save status messages.
+ * Handles authentication, saving poems, and tracking saved changes.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 import savePoem from "../utils/savePoem";
-import type { DrawingData, Stroke } from "../types";
+import type { DrawingData, PoemState, Stroke } from "../types";
 
 type UseSavePoemProps = {
   /** The ID of an existing poem, if one is being edited. */
@@ -30,8 +30,8 @@ type UseSavePoemProps = {
 /**
  * Manages saving new poems and updating existing ones.
  *
- * @returns The saved poem ID, save status, message, and functions
- * for saving poems and updating save-related state.
+ * @returns The saved poem ID, last saved poem, save status,
+ * message, and functions for saving poems and updating save-related state.
  */
 export default function useSavePoem({
   poemId,
@@ -43,8 +43,19 @@ export default function useSavePoem({
   drawingHeight,
 }: UseSavePoemProps) {
   const [savedPoemId, setSavedPoemId] = useState<string | null>(poemId ?? null);
+  const [savedPoemState, setSavedPoemState] = useState<PoemState | null>(() =>
+    poemId
+      ? {
+          title,
+          passage,
+          blackedOut: new Set(blackedOut),
+          strokes: structuredClone(strokes),
+        }
+      : null,
+  );
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
   const isSavingRef = useRef(false);
 
   useEffect(() => {
@@ -61,7 +72,8 @@ export default function useSavePoem({
 
   /**
    * Saves a new poem or updates an existing one.
-   * Checks authentication and prevents duplicate save requests.
+   * Checks authentication, prevents duplicate saves,
+   * and keeps a copy of the saved poem.
    */
   async function handleSave(): Promise<void> {
     if (isSavingRef.current) return;
@@ -70,6 +82,13 @@ export default function useSavePoem({
     setIsSaving(true);
 
     try {
+      const poemState: PoemState = {
+        title,
+        passage,
+        blackedOut: new Set(blackedOut),
+        strokes: structuredClone(strokes),
+      };
+
       const { data, error: authError } = await supabase.auth.getUser();
 
       if (authError || !data.user) {
@@ -80,17 +99,19 @@ export default function useSavePoem({
       const drawingData: DrawingData = {
         width: drawingWidth,
         height: drawingHeight,
-        strokes,
+        strokes: poemState.strokes,
       };
 
       const updatedPoemId = await savePoem({
         userId: data.user.id,
         poemId: savedPoemId,
-        title,
-        passage,
-        blackedOut,
+        title: poemState.title,
+        passage: poemState.passage,
+        blackedOut: poemState.blackedOut,
         drawingData,
       });
+
+      setSavedPoemState(poemState);
 
       if (savedPoemId) {
         setSaveMessage("Changes saved.");
@@ -115,6 +136,8 @@ export default function useSavePoem({
   return {
     savedPoemId,
     setSavedPoemId,
+    savedPoemState,
+    setSavedPoemState,
     saveMessage,
     setSaveMessage,
     isSaving,
