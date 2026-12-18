@@ -1,13 +1,15 @@
 /**
- * Manages Blackout's Studio confirmation modal.
- * Handles starting a new poem and clearing the current poem's edits.
+ * Manages Blackout's Studio confirmation modals.
+ * Handles starting a new poem, clearing the current poem's edits, and signing out.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type UseConfirmationsOptions = {
   /** Whether the poem has blackout selections or drawings. */
   hasEdits: boolean;
+  /** Whether the poem has unsaved changes. */
+  hasUnsavedChanges: boolean;
   /** Starts a new poem with a different passage. */
   onFreshFragment: () => void;
   /** Clears blackout selections and drawings. */
@@ -15,13 +17,14 @@ type UseConfirmationsOptions = {
 };
 
 /**
- * Handles confirmation dialogs and user preferences for starting
- * a new poem or clearing the current one.
+ * Handles confirmation modals and user preferences for starting
+ * a new poem, clearing the current one, and signing out.
  *
- * @returns The state and functions for managing confirmation dialogs.
+ * @returns The state and functions for managing confirmation modals.
  */
 export default function useConfirmations({
   hasEdits,
+  hasUnsavedChanges,
   onFreshFragment,
   onCleanSlate,
 }: UseConfirmationsOptions) {
@@ -34,6 +37,33 @@ export default function useConfirmations({
   const [showCleanSlateConfirmation, setShowCleanSlateConfirmation] =
     useState(false);
   const [dontShowCleanSlateAgain, setDontShowCleanSlateAgain] = useState(false);
+
+  // Sign-out confirmation
+  const [showSignOutConfirmation, setShowSignOutConfirmation] = useState(false);
+  const signOutRef = useRef<(() => Promise<void>) | null>(null);
+
+  useEffect(() => {
+    /**
+     * Asks for confirmation before signing out if the poem has unsaved changes.
+     *
+     * @param event - The sign-out request.
+     */
+    function handleSignOut(event: Event) {
+      if (!hasUnsavedChanges) return;
+
+      event.preventDefault();
+
+      signOutRef.current = (event as CustomEvent<() => Promise<void>>).detail;
+
+      setShowSignOutConfirmation(true);
+    }
+
+    window.addEventListener("blackout:before-sign-out", handleSignOut);
+
+    return () => {
+      window.removeEventListener("blackout:before-sign-out", handleSignOut);
+    };
+  }, [hasUnsavedChanges]);
 
   /**
    * Starts a new poem or asks for confirmation if the current poem has edits.
@@ -63,7 +93,7 @@ export default function useConfirmations({
   }
 
   /**
-   * Closes the new poem confirmation dialog and resets its checkbox.
+   * Closes the new poem confirmation modal and resets its checkbox.
    */
   function closeFreshFragmentConfirmation() {
     setShowFreshFragmentConfirmation(false);
@@ -100,11 +130,32 @@ export default function useConfirmations({
   }
 
   /**
-   * Closes the clear poem confirmation dialog and resets its checkbox.
+   * Closes the clear poem confirmation modal and resets its checkbox.
    */
   function closeCleanSlateConfirmation() {
     setShowCleanSlateConfirmation(false);
     setDontShowCleanSlateAgain(false);
+  }
+
+  /**
+   * Confirms signing out and closes the confirmation modal.
+   */
+  function confirmSignOut() {
+    const signOut = signOutRef.current;
+
+    closeSignOutConfirmation();
+
+    if (signOut) {
+      void signOut();
+    }
+  }
+
+  /**
+   * Closes the sign-out confirmation modal without signing out.
+   */
+  function closeSignOutConfirmation() {
+    setShowSignOutConfirmation(false);
+    signOutRef.current = null;
   }
 
   return {
@@ -114,11 +165,14 @@ export default function useConfirmations({
     showCleanSlateConfirmation,
     dontShowCleanSlateAgain,
     setDontShowCleanSlateAgain,
+    showSignOutConfirmation,
     handleFreshFragment,
     confirmFreshFragment,
     closeFreshFragmentConfirmation,
     handleCleanSlate,
     confirmCleanSlate,
     closeCleanSlateConfirmation,
+    confirmSignOut,
+    closeSignOutConfirmation,
   };
 }

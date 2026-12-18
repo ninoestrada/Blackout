@@ -5,21 +5,27 @@
 
 "use client";
 
+import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
+import { useRef } from "react";
 
 import { buttonAnimation } from "@/lib/animations";
 import { supabase } from "@/lib/supabase";
 
 type AuthButtonProps = {
+  /** Whether the user is signed in. */
   isSignedIn: boolean;
 };
 
 /**
- * Renders a sign-in or sign-out button based on the user's authentication state.
+ * Renders a sign-in or sign-out button.
  *
  * @returns The authentication button.
  */
 export default function AuthButton({ isSignedIn }: AuthButtonProps) {
+  const router = useRouter();
+  const isSigningOutRef = useRef(false);
+
   /**
    * Starts Google sign-in and remembers which page to return to after signing in.
    */
@@ -44,13 +50,43 @@ export default function AuthButton({ isSignedIn }: AuthButtonProps) {
   }
 
   /**
-   * Signs out the current user.
+   * Signs out the current user, clears the stored draft,
+   * and redirects to the homepage.
    */
-  async function handleSignOut() {
-    const { error } = await supabase.auth.signOut();
+  async function signOut() {
+    if (isSigningOutRef.current) return;
 
-    if (error) {
-      console.error("Error signing out:", error.message);
+    isSigningOutRef.current = true;
+
+    try {
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        console.error("Error signing out:", error.message);
+        return;
+      }
+
+      sessionStorage.removeItem("blackout:studio-before-auth");
+
+      router.replace("/");
+    } finally {
+      isSigningOutRef.current = false;
+    }
+  }
+
+  /**
+   * Asks for confirmation before signing out if needed.
+   */
+  function handleSignOut() {
+    if (isSigningOutRef.current) return;
+
+    const event = new CustomEvent("blackout:before-sign-out", {
+      cancelable: true,
+      detail: signOut,
+    });
+
+    if (window.dispatchEvent(event)) {
+      void signOut();
     }
   }
 

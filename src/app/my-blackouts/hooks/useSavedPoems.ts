@@ -3,18 +3,20 @@
  * Handles loading, renaming, and deleting poems, along with errors and notifications.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { supabase } from "@/lib/supabase";
 
 import type { SavedPoem } from "../types";
 
 /**
- * Manages the user's saved poems, including loading, renaming, and deleting them.
+ * Loads, renames, and deletes the user's saved poems.
  *
- * @returns Saved poems, loading state, modal state, notifications, and action handlers.
+ * @returns Saved poems, messages, and the values and functions used to manage them.
  */
 export default function useSavedPoems() {
+  // ---------------------------------------- State and Refs ----------------------------------------
+
   // Saved poems and loading state
   const [poems, setPoems] = useState<SavedPoem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -33,26 +35,31 @@ export default function useSavedPoems() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
 
+  // Authentication and request refs
+  const userIdRef = useRef<string | null | undefined>(undefined);
+  const requestIdRef = useRef(0);
+
+  // ---------------------------------------- Effects ----------------------------------------
+
   useEffect(() => {
     /**
      * Loads the user's saved poems in order from newest to oldest.
+     *
+     * @param userId - The ID of the signed-in user.
+     * @param requestId - The ID of the current request.
      */
-    async function fetchPoems() {
-      const { data: userData, error: userError } =
-        await supabase.auth.getUser();
-
-      if (userError || !userData.user) {
-        setIsSignedIn(false);
-        setIsLoading(false);
-        return;
-      }
+    async function fetchPoems(userId: string, requestId: number) {
+      if (requestId !== requestIdRef.current) return;
 
       const { data, error } = await supabase
         .from("poems")
         .select(
           "id, title, source_text, blackout_data, drawing_data, created_at",
         )
+        .eq("user_id", userId)
         .order("created_at", { ascending: false });
+
+      if (requestId !== requestIdRef.current) return;
 
       if (error) {
         setLoadError("Couldn't load your blackouts.");
@@ -64,7 +71,50 @@ export default function useSavedPoems() {
       setIsLoading(false);
     }
 
-    void fetchPoems();
+    /**
+     * Clears the previous user's poems and loads the current user's poems.
+     *
+     * @param userId - The current user's ID, or null if signed out.
+     */
+    function handleUserChange(userId: string | null) {
+      if (userIdRef.current === userId) return;
+
+      userIdRef.current = userId;
+      const requestId = ++requestIdRef.current;
+
+      setPoems([]);
+      setLoadError(null);
+      setIsSignedIn(userId !== null);
+      setIsLoading(userId !== null);
+
+      setPoemToRename(null);
+      setNewTitle("");
+      setIsRenaming(false);
+      setRenameError(null);
+      setRenameMessage(null);
+
+      setPoemToDelete(null);
+      setDeleteError(null);
+      setDeleteMessage(null);
+
+      if (userId) {
+        setTimeout(() => {
+          void fetchPoems(userId, requestId);
+        }, 0);
+      }
+    }
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      handleUserChange(session?.user.id ?? null);
+    });
+
+    return () => {
+      requestIdRef.current = requestIdRef.current + 1;
+      userIdRef.current = undefined;
+      subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -80,6 +130,8 @@ export default function useSavedPoems() {
 
     return () => clearTimeout(timeoutId);
   }, [deleteMessage, deleteError, renameMessage]);
+
+  // ---------------------------------------- Rename Functions ----------------------------------------
 
   /**
    * Opens the rename modal with the poem's current title.
@@ -140,13 +192,17 @@ export default function useSavedPoems() {
       return;
     }
 
+    const requestId = requestIdRef.current;
+
     setIsRenaming(true);
     setRenameError(null);
     setRenameMessage(null);
 
     const { data: userData, error: userError } = await supabase.auth.getUser();
 
-    if (userError || !userData.user) {
+    if (requestId !== requestIdRef.current) return;
+
+    if (userError || !userData.user || userData.user.id !== userIdRef.current) {
       setRenameError("Please sign in again to rename your blackout.");
       setIsRenaming(false);
       return;
@@ -159,6 +215,8 @@ export default function useSavedPoems() {
       .eq("user_id", userData.user.id)
       .select("id, title")
       .single();
+
+    if (requestId !== requestIdRef.current) return;
 
     if (error || !updatedPoem) {
       setRenameError("Couldn't rename your blackout. Please try again.");
@@ -178,6 +236,8 @@ export default function useSavedPoems() {
     setPoemToRename(null);
     setRenameMessage("Blackout renamed.");
   }
+
+  // ---------------------------------------- Delete Functions ----------------------------------------
 
   /**
    * Opens the modal to confirm deletion of a saved poem.
@@ -204,12 +264,16 @@ export default function useSavedPoems() {
       return;
     }
 
+    const requestId = requestIdRef.current;
+
     setDeleteError(null);
     setDeleteMessage(null);
 
     const { data: userData, error: userError } = await supabase.auth.getUser();
 
-    if (userError || !userData.user) {
+    if (requestId !== requestIdRef.current) return;
+
+    if (userError || !userData.user || userData.user.id !== userIdRef.current) {
       setDeleteError("Please sign in again to delete your blackout.");
       setPoemToDelete(null);
       return;
@@ -222,6 +286,8 @@ export default function useSavedPoems() {
       .eq("user_id", userData.user.id)
       .select("id")
       .maybeSingle();
+
+    if (requestId !== requestIdRef.current) return;
 
     if (error || !deletedPoem) {
       setDeleteError("Couldn't delete your blackout.");
@@ -236,6 +302,8 @@ export default function useSavedPoems() {
     setPoemToDelete(null);
     setDeleteMessage("Blackout deleted.");
   }
+
+  // ---------------------------------------- Return ----------------------------------------
 
   return {
     // Saved poems and loading state

@@ -1,42 +1,60 @@
 /**
  * Blackout's passage API.
- * Fetches a random passage from a Project Gutenberg book for use in the Studio.
+ * Loads book passages from Project Gutenberg, Wikisource, or the backup collection.
  */
 
-type GutenbergBook = {
-  /** File formats and download URLs for the book. */
-  formats: Record<string, string>;
-};
+import { BOOK_TEXT_FORMAT, DEFAULT_PASSAGE_LENGTH } from "./constants";
+import { fetchStoredBookText } from "./services/bookStorage";
+import { fetchBooks } from "./services/gutendex";
+import { fetchBookText } from "./services/gutenberg";
+import { fetchWikisourceBookText } from "./services/wikisource";
+import extractPassage from "./utils/extractPassage";
 
 /**
- * Selects a random English-language book from Gutendex and extracts
- * a 200-word passage from its text.
+ * Selects a random book and extracts a passage from its text.
  *
- * @returns A response containing the passage.
+ * @returns A response containing the passage or an error message if the passage cannot be loaded.
  */
 export async function GET() {
-  const passageLength = 200;
-  const textFormat = "text/plain; charset=utf-8";
+  try {
+    let passage: string;
 
-  const booksResponse = await fetch("https://gutendex.com/books/?languages=en");
-  const booksData = await booksResponse.json();
+    try {
+      const books = await fetchBooks();
 
-  const booksWithText = booksData.results.filter(
-    (book: GutenbergBook) => book.formats[textFormat],
-  );
+      const randomBookIndex = Math.floor(Math.random() * books.length);
+      const selectedBook = books[randomBookIndex];
 
-  const randomBookIndex = Math.floor(Math.random() * booksWithText.length);
-  const selectedBook = booksWithText[randomBookIndex];
-  const bookTextUrl = selectedBook.formats[textFormat];
+      const bookTextUrl = selectedBook.formats[BOOK_TEXT_FORMAT];
+      const bookText = await fetchBookText(bookTextUrl);
 
-  const bookResponse = await fetch(bookTextUrl);
-  const bookText = await bookResponse.text();
-  const words = bookText.split(/\s+/);
+      passage = extractPassage(bookText, DEFAULT_PASSAGE_LENGTH);
+    } catch (error) {
+      console.warn("Failed to load Project Gutenberg book:", error);
 
-  const maxStartIndex = words.length - passageLength;
-  const startIndex = Math.floor(Math.random() * maxStartIndex);
+      try {
+        const bookText = await fetchWikisourceBookText();
 
-  const passage = words.slice(startIndex, startIndex + passageLength).join(" ");
+        passage = extractPassage(bookText, DEFAULT_PASSAGE_LENGTH);
+      } catch (error) {
+        console.warn("Failed to load Wikisource book:", error);
 
-  return new Response(passage);
+        const bookText = await fetchStoredBookText();
+
+        passage = extractPassage(bookText, DEFAULT_PASSAGE_LENGTH);
+      }
+    }
+
+    return new Response(passage, {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+      },
+    });
+  } catch (error) {
+    console.error("Failed to load passage:", error);
+
+    return new Response("Couldn't load a fragment.", {
+      status: 502,
+    });
+  }
 }
