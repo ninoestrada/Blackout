@@ -5,6 +5,7 @@
 
 "use client";
 
+import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 
 import { buttonAnimation } from "@/lib/animations";
@@ -20,6 +21,8 @@ type AuthButtonProps = {
  * @returns The authentication button.
  */
 export default function AuthButton({ isSignedIn }: AuthButtonProps) {
+  const router = useRouter();
+
   /**
    * Starts Google sign-in and remembers which page to return to after signing in.
    */
@@ -44,14 +47,17 @@ export default function AuthButton({ isSignedIn }: AuthButtonProps) {
   }
 
   /**
-   * Signs out the current user.
+   * Signs out the current user and redirects to the homepage.
    */
   async function handleSignOut() {
     const { error } = await supabase.auth.signOut();
 
     if (error) {
       console.error("Error signing out:", error.message);
+      return;
     }
+
+    router.replace("/");
   }
 
   return isSignedIn ? (
