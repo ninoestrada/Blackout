@@ -18,7 +18,6 @@ const MotionLink = motion.create(Link);
 
 /**
  * Renders Blackout's header and navigation bar.
- * Shows the "My Blackouts" link only when the user is signed in.
  *
  * @returns The navigation bar.
  */
@@ -58,17 +57,15 @@ export default function Navbar() {
           Studio
         </MotionLink>
 
-        {user && (
-          <MotionLink
-            href="/my-blackouts"
-            className="nav-link"
-            whileHover={{ y: -2 }}
-            whileTap={{ scale: 0.97 }}
-            transition={{ duration: 0.15 }}
-          >
-            My Blackouts
-          </MotionLink>
-        )}
+        <MotionLink
+          href="/my-blackouts"
+          className="nav-link"
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.97 }}
+          transition={{ duration: 0.15 }}
+        >
+          My Blackouts
+        </MotionLink>
 
         <AuthButton isSignedIn={user !== null} />
       </nav>
