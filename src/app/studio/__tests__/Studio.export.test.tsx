@@ -70,10 +70,45 @@ describe("Studio - PNG export", () => {
 
     clonedDocument.body.innerHTML = poemElement.outerHTML;
 
-    options.onclone(clonedDocument);
-
     const clonedPoem =
       clonedDocument.querySelector<HTMLElement>("[data-poem-export]");
+
+    const clonedPassage = clonedPoem?.querySelector<HTMLElement>(
+      `.${styles.passage}`,
+    );
+
+    const clonedWords =
+      clonedPassage?.querySelectorAll<HTMLElement>(":scope > span");
+
+    const originalPassageText = clonedPassage?.textContent;
+
+    clonedPassage?.classList.add(styles.loadingPassage);
+
+    clonedWords?.forEach((word) => {
+      word.style.transition = "opacity 0.2s";
+    });
+
+    const wordCover = clonedDocument.createElement("span");
+
+    wordCover.className = styles.wordCover;
+    wordCover.setAttribute("data-poem-ignore", "");
+
+    clonedWords?.[0]?.appendChild(wordCover);
+
+    const loadingMessage = clonedDocument.createElement("p");
+
+    loadingMessage.className = styles.loadingMessage;
+    loadingMessage.textContent = "Loading fragment...";
+    loadingMessage.setAttribute("data-poem-ignore", "");
+
+    clonedPoem?.appendChild(loadingMessage);
+
+    expect(clonedPoem?.querySelector(`.${styles.wordCover}`)).not.toBeNull();
+    expect(
+      clonedPoem?.querySelector(`.${styles.loadingMessage}`),
+    ).not.toBeNull();
+
+    options.onclone(clonedDocument);
 
     expect(clonedPoem?.style.boxSizing).toBe("content-box");
     expect(clonedPoem?.style.width).toBe("720px");
@@ -83,6 +118,18 @@ describe("Studio - PNG export", () => {
     expect(clonedPoem?.querySelector("h1")?.textContent).toBe("Night Sky");
     expect(clonedPoem?.querySelector(`.${styles.blackedOut}`)).not.toBeNull();
     expect(clonedPoem?.querySelector("canvas")).not.toBeNull();
+
+    expect(clonedPoem?.querySelectorAll("[data-poem-ignore]")).toHaveLength(0);
+    expect(clonedPoem?.querySelector(`.${styles.wordCover}`)).toBeNull();
+    expect(clonedPoem?.querySelector(`.${styles.loadingMessage}`)).toBeNull();
+    expect(clonedPassage?.classList.contains(styles.loadingPassage)).toBe(
+      false,
+    );
+    expect(clonedPassage?.textContent).toBe(originalPassageText);
+
+    clonedWords?.forEach((word) => {
+      expect(word.style.transition).toBe("none");
+    });
   });
 
   it("exports saved poems without requiring authentication", async () => {
