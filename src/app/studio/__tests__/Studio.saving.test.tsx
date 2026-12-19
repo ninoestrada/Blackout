@@ -3,7 +3,7 @@
  * Covers saving new poems, updating existing ones, and preventing duplicate saves.
  */
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -134,6 +134,17 @@ describe("Studio - Saving", () => {
     await user.click(screen.getByRole("button", { name: "Fresh Fragment" }));
 
     expect(await screen.findByText("different")).toBeTruthy();
+
+    await waitFor(
+      () => {
+        expect(
+          screen.getByRole<HTMLButtonElement>("button", {
+            name: "Save",
+          }).disabled,
+        ).toBe(false);
+      },
+      { timeout: 3000 },
+    );
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 

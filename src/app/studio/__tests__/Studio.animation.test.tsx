@@ -5,7 +5,13 @@
 
 import "./studioTestSetup";
 
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useReducedMotion } from "motion/react";
 import { describe, expect, it, vi } from "vitest";
@@ -73,7 +79,31 @@ describe("Studio - Animations", () => {
     expect(screen.queryByText("sunlight")).toBeNull();
     expect(getWordCovers(container).length).toBeGreaterThan(0);
 
-    expect(await screen.findByText("sunlight")).toBeTruthy();
+    const word = await screen.findByText("sunlight");
+
+    expect(getWordCovers(container).length).toBeGreaterThan(0);
+
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "Fresh Fragment",
+      }).disabled,
+    ).toBe(true);
+
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "Export PNG",
+      }).disabled,
+    ).toBe(true);
+
+    expect(
+      screen.getByRole<HTMLInputElement>("textbox", {
+        name: "Poem title",
+      }).disabled,
+    ).toBe(true);
+
+    fireEvent.click(word);
+
+    expect(word.className).not.toContain(styles.blackedOut);
 
     await waitFor(
       () => {
@@ -84,9 +114,17 @@ describe("Studio - Animations", () => {
 
     expect(container.querySelector(`.${styles.loadingPassage}`)).toBeNull();
 
-    expect(screen.getByRole("button", { name: "Fresh Fragment" })).toBeTruthy();
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "Fresh Fragment",
+      }).disabled,
+    ).toBe(false);
 
-    expect(screen.getByRole("button", { name: "Export PNG" })).toBeTruthy();
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: "Export PNG",
+      }).disabled,
+    ).toBe(false);
 
     expect(
       screen.getByRole<HTMLInputElement>("textbox", {
@@ -177,6 +215,36 @@ describe("Studio - Animations", () => {
     const word = await screen.findByText("sunlight");
 
     expect(screen.queryByText("moon")).toBeNull();
+    expect(getWordCovers(container).length).toBeGreaterThan(0);
+
+    buttonNames.forEach((name, index) => {
+      const button = screen.getByRole<HTMLButtonElement>("button", { name });
+
+      expect(button).toBe(buttons[index]);
+      expect(button.disabled).toBe(true);
+    });
+
+    const titleInput = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Poem title",
+    });
+
+    expect(titleInput.disabled).toBe(true);
+
+    fireEvent.click(word);
+
+    expect(word.className).not.toContain(styles.blackedOut);
+
+    fireEvent.keyDown(window, { key: "d" });
+
+    expect(
+      screen
+        .getByRole("button", { name: "Select" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+
+    expect(
+      screen.getByRole("button", { name: "Draw" }).getAttribute("aria-pressed"),
+    ).toBe("false");
 
     await waitFor(
       () => {
@@ -195,11 +263,11 @@ describe("Studio - Animations", () => {
       expect(button.disabled).toBe(name === "Undo" || name === "Redo");
     });
 
-    await user.type(
-      screen.getByRole("textbox", { name: "Poem title" }),
-      "Morning Light",
-    );
+    expect(titleInput.disabled).toBe(false);
 
+    await user.type(titleInput, "Morning Light");
+
+    expect(titleInput.value).toBe("Morning Light");
     expect(getWordCovers(container)).toHaveLength(0);
 
     await user.click(word);
@@ -278,7 +346,7 @@ describe("Studio - Animations", () => {
     try {
       const { container } = render(<Studio />);
 
-      expect(await screen.findByText("sunlight")).toBeTruthy();
+      const word = await screen.findByText("sunlight");
 
       expect(getWordCovers(container)).toHaveLength(0);
       expect(container.querySelector(`.${styles.loadingPassage}`)).toBeNull();
@@ -290,8 +358,20 @@ describe("Studio - Animations", () => {
       ).toBe(false);
 
       expect(
-        screen.getByRole("button", { name: "Fresh Fragment" }),
-      ).toBeTruthy();
+        screen.getByRole<HTMLButtonElement>("button", {
+          name: "Fresh Fragment",
+        }).disabled,
+      ).toBe(false);
+
+      expect(
+        screen.getByRole<HTMLButtonElement>("button", {
+          name: "Draw",
+        }).disabled,
+      ).toBe(false);
+
+      fireEvent.click(word);
+
+      expect(word.className).toContain(styles.blackedOut);
     } finally {
       vi.mocked(useReducedMotion).mockReturnValue(false);
     }

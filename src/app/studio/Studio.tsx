@@ -100,6 +100,9 @@ export default function Studio({
 
   const isWorkspaceReady = Boolean(passage) && !isLoading && !isPreparingReveal;
 
+  const isEditingReady =
+    isWorkspaceReady && (!shouldRevealFragment || prefersReducedMotion);
+
   const areControlsVisible =
     isWorkspaceReady || Boolean(loadingPassageSnapshot);
 
@@ -258,6 +261,8 @@ export default function Studio({
    * @param index - The position of the word in the passage.
    */
   function toggleWord(index: number) {
+    if (!isEditingReady) return;
+
     saveSnapshot();
 
     const updated = new Set(blackedOut);
@@ -315,7 +320,7 @@ export default function Studio({
   });
 
   useKeyboardShortcuts({
-    disabled: !isWorkspaceReady,
+    disabled: !isEditingReady,
     undo,
     redo,
     tool,
@@ -349,7 +354,7 @@ export default function Studio({
           <div className={styles.studioLayout}>
             {areControlsVisible && (
               <StudioSidebar
-                disabled={!isWorkspaceReady}
+                disabled={!isEditingReady}
                 tool={tool}
                 setTool={setTool}
                 drawingColor={drawingColor}
@@ -377,6 +382,7 @@ export default function Studio({
                 fragmentVersion={fragmentVersion}
                 isLoading={isLoading}
                 isPreparingReveal={isPreparingReveal}
+                isEditingReady={isEditingReady}
                 prefersReducedMotion={prefersReducedMotion}
                 shouldRevealFragment={shouldRevealFragment}
                 onRevealPrepared={setPreparedFragmentVersion}
@@ -394,7 +400,7 @@ export default function Studio({
 
               {areControlsVisible && (
                 <StudioActions
-                  disabled={!isWorkspaceReady}
+                  disabled={!isEditingReady}
                   poemId={poemId}
                   savedPoemId={savedPoemId}
                   isSaving={isSaving}

@@ -78,6 +78,7 @@ type PoemWorkspaceProps = {
   fragmentVersion: number;
   isLoading: boolean;
   isPreparingReveal: boolean;
+  isEditingReady: boolean;
   prefersReducedMotion: boolean;
   shouldRevealFragment: boolean;
   onRevealPrepared: (version: number) => void;
@@ -112,6 +113,7 @@ export default function PoemWorkspace({
   fragmentVersion,
   isLoading,
   isPreparingReveal,
+  isEditingReady,
   prefersReducedMotion,
   shouldRevealFragment,
   onRevealPrepared,
@@ -215,7 +217,7 @@ export default function PoemWorkspace({
           placeholder="Untitled"
           aria-label="Poem title"
           maxLength={100}
-          disabled={isDisplayingLoadingPassage}
+          disabled={!isEditingReady}
         />
       </div>
 
@@ -252,7 +254,7 @@ export default function PoemWorkspace({
                     : ""
                 }
                 onClick={() => {
-                  if (!isDisplayingLoadingPassage && tool === "select") {
+                  if (isEditingReady && tool === "select") {
                     toggleWord(index);
                   }
                 }}
@@ -382,10 +384,14 @@ export default function PoemWorkspace({
           <canvas
             ref={canvasRef}
             className={`${styles.drawingCanvas} ${
-              tool === "draw" ? styles.drawingCanvasActive : ""
+              isEditingReady && tool === "draw"
+                ? styles.drawingCanvasActive
+                : ""
             }`}
-            onPointerDown={startDrawing}
+            onPointerDown={isEditingReady ? startDrawing : undefined}
             onPointerMove={(event) => {
+              if (!isEditingReady) return;
+
               moveMarkerCursor(event);
               continueDrawing(event);
             }}
@@ -397,7 +403,7 @@ export default function PoemWorkspace({
           />
         )}
 
-        {!isDisplayingLoadingPassage && tool === "draw" && cursorPosition && (
+        {isEditingReady && tool === "draw" && cursorPosition && (
           <Highlighter
             className={styles.markerCursor}
             size={24}
