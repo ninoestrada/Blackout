@@ -100,6 +100,9 @@ export default function Studio({
 
   const isWorkspaceReady = Boolean(passage) && !isLoading && !isPreparingReveal;
 
+  const areControlsVisible =
+    isWorkspaceReady || Boolean(loadingPassageSnapshot);
+
   const isWorkspaceVisible = isLoading || Boolean(passage);
 
   // ---------------------------------------- Drawing Tools ----------------------------------------
@@ -312,12 +315,9 @@ export default function Studio({
   });
 
   useKeyboardShortcuts({
-    undo: () => {
-      if (isWorkspaceReady) undo();
-    },
-    redo: () => {
-      if (isWorkspaceReady) redo();
-    },
+    disabled: !isWorkspaceReady,
+    undo,
+    redo,
     tool,
     setTool,
     setMarkerSize,
@@ -347,8 +347,9 @@ export default function Studio({
 
         {isWorkspaceVisible && (
           <div className={styles.studioLayout}>
-            {isWorkspaceReady && (
+            {areControlsVisible && (
               <StudioSidebar
+                disabled={!isWorkspaceReady}
                 tool={tool}
                 setTool={setTool}
                 drawingColor={drawingColor}
@@ -391,8 +392,9 @@ export default function Studio({
                 stopDrawing={stopDrawing}
               />
 
-              {isWorkspaceReady && (
+              {areControlsVisible && (
                 <StudioActions
+                  disabled={!isWorkspaceReady}
                   poemId={poemId}
                   savedPoemId={savedPoemId}
                   isSaving={isSaving}

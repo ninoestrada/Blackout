@@ -1,23 +1,17 @@
 /**
- * Tests Blackout's Studio text animation.
- * Covers fragment reveals, reduced motion, and unwanted animation replays.
+ * Tests Blackout's Studio animations.
+ * Covers text animations, tool and button visibility, and reduced motion.
  */
 
-// Test setup
 import "./studioTestSetup";
 
-// Testing libraries
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useReducedMotion } from "motion/react";
 import { describe, expect, it, vi } from "vitest";
 
-// Animation
-import { useReducedMotion } from "motion/react";
-
-// Components
 import Studio from "../Studio";
 
-// Styles
 import styles from "../page.module.css";
 
 vi.mock("motion/react", async (importOriginal) => {
@@ -30,17 +24,17 @@ vi.mock("motion/react", async (importOriginal) => {
 });
 
 /**
- * Returns the temporary blackout covers used during fragment loading and reveals.
+ * Finds the black bars that hide words during the animation.
  *
- * @param container - The rendered Studio container.
- * @returns The temporary word covers.
+ * @param container - The Studio container.
+ * @returns The black bars.
  */
 function getWordCovers(container: HTMLElement) {
   return container.querySelectorAll(`.${styles.passage} .${styles.wordCover}`);
 }
 
-describe("Studio - Text animation", () => {
-  /* ---------------------------------------- Successful Fragment Loading ---------------------------------------- */
+describe("Studio - Animations", () => {
+  /* ---------------------------------------- Text Loading ---------------------------------------- */
 
   it("reveals the initial fragment after a successful request", async () => {
     let resolveFragmentRequest: (response: Response) => void = () => {};
@@ -103,18 +97,42 @@ describe("Studio - Text animation", () => {
     expect(container.querySelector("canvas")).not.toBeNull();
   });
 
-  it("reveals a Fresh Fragment without replaying the animation during editing", async () => {
+  it("reveals a Fresh Fragment without replaying the controls or editing animations", async () => {
     const user = userEvent.setup();
 
     const initialPassage = "The moon crossed the quiet water";
     const newPassage = "Morning sunlight filled the garden";
 
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      text: async () => newPassage,
-    } as Response);
+    let resolveFragmentRequest: (response: Response) => void = () => {};
+
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockReturnValue(
+      new Promise<Response>((resolve) => {
+        resolveFragmentRequest = resolve;
+      }),
+    );
 
     const { container } = render(<Studio initialPassage={initialPassage} />);
+
+    const buttonNames = [
+      "Select",
+      "Draw",
+      "Undo",
+      "Redo",
+      "Fresh Fragment",
+      "Clean Slate",
+      "Save",
+      "Export PNG",
+    ];
+
+    const buttons = buttonNames.map((name) =>
+      screen.getByRole<HTMLButtonElement>("button", { name }),
+    );
+
+    const sidebar = container.querySelector(`.${styles.toolPanel}`);
+    const actions = container.querySelector(`.${styles.studioActions}`);
+
+    expect(sidebar).not.toBeNull();
+    expect(actions).not.toBeNull();
 
     expect(getWordCovers(container)).toHaveLength(0);
 
@@ -123,6 +141,38 @@ describe("Studio - Text animation", () => {
     expect(getWordCovers(container).length).toBeGreaterThan(0);
     expect(screen.getByText("moon")).toBeTruthy();
     expect(screen.queryByText("sunlight")).toBeNull();
+
+    expect(container.querySelector(`.${styles.toolPanel}`)).toBe(sidebar);
+    expect(container.querySelector(`.${styles.studioActions}`)).toBe(actions);
+
+    buttonNames.forEach((name, index) => {
+      const button = screen.getByRole<HTMLButtonElement>("button", { name });
+
+      expect(button).toBe(buttons[index]);
+      expect(button.disabled).toBe(true);
+    });
+
+    await user.keyboard("d");
+
+    expect(
+      screen
+        .getByRole("button", { name: "Select" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+
+    expect(
+      screen.getByRole("button", { name: "Draw" }).getAttribute("aria-pressed"),
+    ).toBe("false");
+
+    await act(async () => {
+      resolveFragmentRequest({
+        ok: true,
+        text: async () => newPassage,
+      } as Response);
+    });
+
+    expect(container.querySelector(`.${styles.toolPanel}`)).toBe(sidebar);
+    expect(container.querySelector(`.${styles.studioActions}`)).toBe(actions);
 
     const word = await screen.findByText("sunlight");
 
@@ -134,6 +184,16 @@ describe("Studio - Text animation", () => {
       },
       { timeout: 3000 },
     );
+
+    expect(container.querySelector(`.${styles.toolPanel}`)).toBe(sidebar);
+    expect(container.querySelector(`.${styles.studioActions}`)).toBe(actions);
+
+    buttonNames.forEach((name, index) => {
+      const button = screen.getByRole<HTMLButtonElement>("button", { name });
+
+      expect(button).toBe(buttons[index]);
+      expect(button.disabled).toBe(name === "Undo" || name === "Redo");
+    });
 
     await user.type(
       screen.getByRole("textbox", { name: "Poem title" }),

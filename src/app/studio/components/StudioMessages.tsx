@@ -1,6 +1,6 @@
 /**
- * Displays messages and notifications in Blackout's Studio.
- * Includes save confirmations, export errors, and fragment errors.
+ * Displays messages in Blackout's Studio.
+ * Includes save confirmations, export errors, and text loading errors.
  */
 
 import styles from "../page.module.css";
@@ -16,9 +16,9 @@ type StudioMessagesProps = {
 };
 
 /**
- * Displays feedback about saving, exporting, and failed fragment requests.
+ * Displays messages about saving, exporting, and text loading.
  *
- * @param props - The messages and retry callback.
+ * @param props - The messages and retry function.
  * @returns The Studio's message and notification elements.
  */
 export default function StudioMessages({

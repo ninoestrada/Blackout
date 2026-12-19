@@ -5,19 +5,20 @@
 
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRef } from "react";
 import type { RefObject } from "react";
 
-import { AnimatePresence, motion } from "motion/react";
-
-import { buttonAnimation } from "@/lib/animations";
+import { buttonAnimation, springEntranceAnimation } from "@/lib/animations";
 
 import DrawingControls from "./DrawingControls";
-import styles from "../page.module.css";
 
+import styles from "../page.module.css";
 import type { StudioTool } from "../types";
 
 type StudioSidebarProps = {
+  disabled: boolean;
+
   tool: StudioTool;
   setTool: (tool: StudioTool) => void;
 
@@ -41,6 +42,7 @@ type StudioSidebarProps = {
  * @returns The Studio sidebar.
  */
 export default function StudioSidebar({
+  disabled,
   tool,
   setTool,
   drawingColor,
@@ -54,10 +56,14 @@ export default function StudioSidebar({
   canUndo,
   canRedo,
 }: StudioSidebarProps) {
+  const shouldReduceMotion = useReducedMotion() ?? false;
   const selectButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <aside className={styles.toolPanel}>
+    <motion.aside
+      className={styles.toolPanel}
+      {...springEntranceAnimation(shouldReduceMotion, 0, 10, 70, 18)}
+    >
       <div className={styles.toolSection}>
         <span className={styles.toolLabel}>Tools</span>
 
@@ -70,7 +76,8 @@ export default function StudioSidebar({
               tool === "select" ? styles.activeTool : ""
             }`}
             onClick={() => setTool("select")}
-            {...buttonAnimation()}
+            disabled={disabled}
+            {...buttonAnimation(disabled)}
           >
             Select
           </motion.button>
@@ -82,7 +89,8 @@ export default function StudioSidebar({
               tool === "draw" ? styles.activeTool : ""
             }`}
             onClick={() => setTool("draw")}
-            {...buttonAnimation()}
+            disabled={disabled}
+            {...buttonAnimation(disabled)}
           >
             Draw
           </motion.button>
@@ -93,6 +101,7 @@ export default function StudioSidebar({
         {tool === "draw" && (
           <DrawingControls
             key="drawing-controls"
+            disabled={disabled}
             drawingColor={drawingColor}
             setDrawingColor={setDrawingColor}
             recentColors={recentColors}
@@ -116,8 +125,8 @@ export default function StudioSidebar({
             type="button"
             className={styles.toolButton}
             onClick={undo}
-            disabled={!canUndo}
-            {...buttonAnimation(!canUndo)}
+            disabled={disabled || !canUndo}
+            {...buttonAnimation(disabled || !canUndo)}
           >
             Undo
           </motion.button>
@@ -126,13 +135,13 @@ export default function StudioSidebar({
             type="button"
             className={styles.toolButton}
             onClick={redo}
-            disabled={!canRedo}
-            {...buttonAnimation(!canRedo)}
+            disabled={disabled || !canRedo}
+            {...buttonAnimation(disabled || !canRedo)}
           >
             Redo
           </motion.button>
         </div>
       </motion.div>
-    </aside>
+    </motion.aside>
   );
 }

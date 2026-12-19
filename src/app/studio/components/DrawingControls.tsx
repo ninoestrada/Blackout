@@ -5,14 +5,15 @@
 
 "use client";
 
+import { motion, useIsPresent } from "motion/react";
 import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
-
-import { motion, useIsPresent } from "motion/react";
 
 import styles from "../page.module.css";
 
 type DrawingControlsProps = {
+  disabled: boolean;
+
   drawingColor: string;
   setDrawingColor: (color: string) => void;
   recentColors: string[];
@@ -26,11 +27,12 @@ type DrawingControlsProps = {
 
 /**
  * Displays the drawing color and marker size controls.
- * Disables the controls as they animate out.
+ * Disables the controls while text is loading or the controls are disappearing.
  *
  * @returns The drawing controls.
  */
 export default function DrawingControls({
+  disabled,
   drawingColor,
   setDrawingColor,
   recentColors,
@@ -83,6 +85,7 @@ export default function DrawingControls({
             value={drawingColor}
             onChange={(event) => setDrawingColor(event.target.value)}
             aria-label="Drawing color"
+            disabled={disabled}
           />
 
           <div className={styles.recentColors}>
@@ -95,8 +98,9 @@ export default function DrawingControls({
                 onClick={() => setDrawingColor(color)}
                 aria-label={`Use color ${color}`}
                 aria-pressed={drawingColor === color}
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
+                disabled={disabled}
+                whileHover={disabled ? undefined : { scale: 1.1 }}
+                whileTap={disabled ? undefined : { scale: 0.95 }}
                 transition={{ duration: 0.15 }}
               />
             ))}
@@ -132,6 +136,7 @@ export default function DrawingControls({
               }
             }}
             aria-label="Marker size"
+            disabled={disabled}
           />
 
           <span>px</span>
