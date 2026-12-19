@@ -5,30 +5,7 @@
 
 import type { MotionProps } from "motion/react";
 
-/**
- * Brings an element into view with a spring animation.
- *
- * @param reducedMotion - Whether reduced motion is preferred.
- * @param delay - Animation delay in seconds.
- * @returns The entrance animation settings.
- */
-export function springEntranceAnimation(
-  reducedMotion: boolean,
-  delay = 0,
-): MotionProps {
-  return {
-    initial: reducedMotion ? false : { opacity: 0, y: 22 },
-    animate: { opacity: 1, y: 0 },
-    transition: reducedMotion
-      ? { duration: 0 }
-      : {
-          type: "spring",
-          stiffness: 120,
-          damping: 20,
-          delay,
-        },
-  };
-}
+export { springEntranceAnimation } from "@/lib/animations";
 
 /**
  * Reveals text by removing its blackout covering.

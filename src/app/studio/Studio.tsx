@@ -5,18 +5,15 @@
 
 "use client";
 
-// React
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
-// Components
 import ConfirmationModal from "./components/ConfirmationModal";
 import PoemWorkspace from "./components/PoemWorkspace";
 import StudioActions from "./components/StudioActions";
 import StudioMessages from "./components/StudioMessages";
 import StudioSidebar from "./components/StudioSidebar";
 
-// Hooks
 import useConfirmations from "./hooks/useConfirmations";
 import useDrawing from "./hooks/useDrawing";
 import useExportPoem from "./hooks/useExportPoem";
@@ -26,14 +23,9 @@ import useSavePoem from "./hooks/useSavePoem";
 import useSignInRecovery from "./hooks/useSignInRecovery";
 import useUndoRedo from "./hooks/useUndoRedo";
 
-// Utilities
-import arePoemsEqual from "./utils/arePoemsEqual";
-
-// Styles
 import styles from "./page.module.css";
-
-// Types
 import type { Stroke, StudioTool } from "./types";
+import arePoemsEqual from "./utils/arePoemsEqual";
 
 type StudioProps = {
   /** ID of the poem being edited. */
@@ -68,16 +60,53 @@ export default function Studio({
 }: StudioProps) {
   // ---------------------------------------- Poem State ----------------------------------------
 
-  const { passage, setPassage, isLoading, setIsLoading, error, loadPassage } =
-    useFragment({
-      initialPassage: initialPassage ?? "",
-    });
+  const prefersReducedMotion = Boolean(useReducedMotion());
+
+  const {
+    passage,
+    setPassage,
+    fragmentVersion,
+    isLoading,
+    setIsLoading,
+    error,
+    loadPassage,
+  } = useFragment({
+    initialPassage: initialPassage ?? "",
+  });
+
+  const [loadingPassageSnapshot, setLoadingPassageSnapshot] = useState(
+    initialPassage ?? "",
+  );
+
+  const [preparedFragmentVersion, setPreparedFragmentVersion] = useState(0);
+  const [revealedFragmentVersion, setRevealedFragmentVersion] = useState(0);
 
   const [title, setTitle] = useState(initialTitle ?? "");
   const [blackedOut, setBlackedOut] = useState<Set<number>>(
     new Set(initialBlackout),
   );
   const [strokes, setStrokes] = useState<Stroke[]>(initialDrawing);
+
+  const shouldRevealFragment =
+    Boolean(passage) &&
+    !isLoading &&
+    !error &&
+    fragmentVersion > revealedFragmentVersion;
+
+  const isPreparingReveal =
+    shouldRevealFragment &&
+    !prefersReducedMotion &&
+    fragmentVersion > preparedFragmentVersion;
+
+  const isWorkspaceReady = Boolean(passage) && !isLoading && !isPreparingReveal;
+
+  const isEditingReady =
+    isWorkspaceReady && (!shouldRevealFragment || prefersReducedMotion);
+
+  const areControlsVisible =
+    isWorkspaceReady || Boolean(loadingPassageSnapshot);
+
+  const isWorkspaceVisible = isLoading || Boolean(passage);
 
   // ---------------------------------------- Drawing Tools ----------------------------------------
 
@@ -125,7 +154,7 @@ export default function Studio({
     initialDrawingWidth,
     initialDrawingHeight,
     passage,
-    isLoading,
+    isLoading: isLoading || isPreparingReveal,
     drawingColor,
     markerSize,
     saveSnapshot,
@@ -208,9 +237,11 @@ export default function Studio({
    * if the new passage loads successfully.
    */
   async function getFreshFragment() {
-    const text = await loadPassage();
+    setLoadingPassageSnapshot(passage);
 
-    if (text === null) return;
+    const newPassage = await loadPassage();
+
+    if (newPassage === null) return;
 
     setTitle("");
     setSavedPoemId(null);
@@ -221,7 +252,6 @@ export default function Studio({
     setDrawingHeight(0);
     setUndoStack([]);
     setRedoStack([]);
-
     setSaveMessage(null);
   }
 
@@ -231,6 +261,8 @@ export default function Studio({
    * @param index - The position of the word in the passage.
    */
   function toggleWord(index: number) {
+    if (!isEditingReady) return;
+
     saveSnapshot();
 
     const updated = new Set(blackedOut);
@@ -288,6 +320,7 @@ export default function Studio({
   });
 
   useKeyboardShortcuts({
+    disabled: !isEditingReady,
     undo,
     redo,
     tool,
@@ -303,6 +336,7 @@ export default function Studio({
   });
 
   const words = passage.split(/(\s+)/);
+  const loadingWords = loadingPassageSnapshot.split(/(\s+)/);
 
   // ---------------------------------------- Studio Layout ----------------------------------------
 
@@ -312,57 +346,71 @@ export default function Studio({
         <StudioMessages
           saveMessage={saveMessage}
           exportError={exportError}
-          isLoading={isLoading}
           error={error}
           onRetry={handleFreshFragment}
         />
 
-        {passage && !isLoading && (
+        {isWorkspaceVisible && (
           <div className={styles.studioLayout}>
-            <StudioSidebar
-              tool={tool}
-              setTool={setTool}
-              drawingColor={drawingColor}
-              setDrawingColor={setDrawingColor}
-              recentColors={recentColors}
-              colorInputRef={colorInputRef}
-              markerSize={markerSize}
-              setMarkerSize={setMarkerSize}
-              undo={undo}
-              redo={redo}
-              canUndo={canUndo}
-              canRedo={canRedo}
-            />
+            {areControlsVisible && (
+              <StudioSidebar
+                disabled={!isEditingReady}
+                tool={tool}
+                setTool={setTool}
+                drawingColor={drawingColor}
+                setDrawingColor={setDrawingColor}
+                recentColors={recentColors}
+                colorInputRef={colorInputRef}
+                markerSize={markerSize}
+                setMarkerSize={setMarkerSize}
+                undo={undo}
+                redo={redo}
+                canUndo={canUndo}
+                canRedo={canRedo}
+              />
+            )}
 
             <div className={styles.workspace}>
               <PoemWorkspace
                 title={title}
                 setTitle={setTitle}
                 words={words}
+                loadingWords={loadingWords}
                 blackedOut={blackedOut}
                 tool={tool}
                 toggleWord={toggleWord}
+                fragmentVersion={fragmentVersion}
+                isLoading={isLoading}
+                isPreparingReveal={isPreparingReveal}
+                isEditingReady={isEditingReady}
+                prefersReducedMotion={prefersReducedMotion}
+                shouldRevealFragment={shouldRevealFragment}
+                onRevealPrepared={setPreparedFragmentVersion}
+                onRevealComplete={setRevealedFragmentVersion}
                 poemExportRef={poemExportRef}
                 canvasRef={canvasRef}
+                cursorPosition={cursorPosition}
+                setCursorPosition={setCursorPosition}
+                drawingColor={drawingColor}
                 startDrawing={startDrawing}
                 moveMarkerCursor={moveMarkerCursor}
                 continueDrawing={continueDrawing}
                 stopDrawing={stopDrawing}
-                cursorPosition={cursorPosition}
-                setCursorPosition={setCursorPosition}
-                drawingColor={drawingColor}
               />
 
-              <StudioActions
-                poemId={poemId}
-                savedPoemId={savedPoemId}
-                isSaving={isSaving}
-                isExporting={isExporting}
-                onFreshFragment={handleFreshFragment}
-                onCleanSlate={handleCleanSlate}
-                onSave={handleSave}
-                onExport={handleExport}
-              />
+              {areControlsVisible && (
+                <StudioActions
+                  disabled={!isEditingReady}
+                  poemId={poemId}
+                  savedPoemId={savedPoemId}
+                  isSaving={isSaving}
+                  isExporting={isExporting}
+                  onFreshFragment={handleFreshFragment}
+                  onCleanSlate={handleCleanSlate}
+                  onSave={handleSave}
+                  onExport={handleExport}
+                />
+              )}
             </div>
           </div>
         )}

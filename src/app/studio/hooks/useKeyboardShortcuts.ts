@@ -9,6 +9,8 @@ import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { StudioTool } from "../types";
 
 type UseKeyboardShortcutsProps = {
+  /** Whether keyboard shortcuts are disabled. */
+  disabled: boolean;
   /** Undoes the most recent change. */
   undo: () => void;
   /** Redoes the last undone change. */
@@ -36,10 +38,11 @@ type UseKeyboardShortcutsProps = {
 };
 
 /**
- * Sets up keyboard shortcuts for editing poems in the Studio.
- * Disables shortcuts while typing or when a confirmation modal is open.
+ * Handles keyboard shortcuts for editing poems in the Studio.
+ * Disables shortcuts while loading text, typing, or confirming an action.
  */
 export default function useKeyboardShortcuts({
+  disabled,
   undo,
   redo,
   tool,
@@ -61,6 +64,7 @@ export default function useKeyboardShortcuts({
      */
     function handleKeyDown(event: KeyboardEvent) {
       if (
+        disabled ||
         showFreshFragmentConfirmation ||
         showCleanSlateConfirmation ||
         showSignOutConfirmation
@@ -144,6 +148,7 @@ export default function useKeyboardShortcuts({
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [
+    disabled,
     undo,
     redo,
     tool,

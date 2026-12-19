@@ -5,13 +5,15 @@
 
 "use client";
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 
-import { buttonAnimation } from "@/lib/animations";
+import { buttonAnimation, springEntranceAnimation } from "@/lib/animations";
 
 import styles from "../page.module.css";
 
 type StudioActionsProps = {
+  disabled: boolean;
+
   poemId?: string;
   savedPoemId: string | null;
 
@@ -30,6 +32,7 @@ type StudioActionsProps = {
  * @returns The Studio actions.
  */
 export default function StudioActions({
+  disabled,
   poemId,
   savedPoemId,
   isSaving,
@@ -39,15 +42,20 @@ export default function StudioActions({
   onSave,
   onExport,
 }: StudioActionsProps) {
+  const shouldReduceMotion = useReducedMotion() ?? false;
+
   return (
-    <div className={styles.studioActions}>
+    <motion.div
+      className={styles.studioActions}
+      {...springEntranceAnimation(shouldReduceMotion, 0.15, 10, 70, 18)}
+    >
       {!poemId && (
         <motion.button
           type="button"
           className={styles.secondaryButton}
           onClick={onFreshFragment}
-          disabled={isSaving}
-          {...buttonAnimation(isSaving)}
+          disabled={disabled || isSaving}
+          {...buttonAnimation(disabled || isSaving)}
         >
           Fresh Fragment
         </motion.button>
@@ -57,8 +65,8 @@ export default function StudioActions({
         type="button"
         className={styles.secondaryButton}
         onClick={onCleanSlate}
-        disabled={isSaving}
-        {...buttonAnimation(isSaving)}
+        disabled={disabled || isSaving}
+        {...buttonAnimation(disabled || isSaving)}
       >
         Clean Slate
       </motion.button>
@@ -67,8 +75,8 @@ export default function StudioActions({
         type="button"
         className={styles.primaryButton}
         onClick={onSave}
-        disabled={isSaving}
-        {...buttonAnimation(isSaving)}
+        disabled={disabled || isSaving}
+        {...buttonAnimation(disabled || isSaving)}
       >
         {isSaving ? "Saving..." : savedPoemId ? "Save Changes" : "Save"}
       </motion.button>
@@ -77,11 +85,11 @@ export default function StudioActions({
         type="button"
         className={styles.secondaryButton}
         onClick={onExport}
-        disabled={isExporting}
-        {...buttonAnimation(isExporting)}
+        disabled={disabled || isExporting}
+        {...buttonAnimation(disabled || isExporting)}
       >
         {isExporting ? "Exporting..." : "Export PNG"}
       </motion.button>
-    </div>
+    </motion.div>
   );
 }
