@@ -3,6 +3,7 @@
  * Defines the layout shared across all pages.
  */
 
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { Space_Mono } from "next/font/google";
 
@@ -40,6 +41,7 @@ export default function RootLayout({
           <Navbar />
           {children}
         </MotionProvider>
+        <Analytics />
       </body>
     </html>
   );
